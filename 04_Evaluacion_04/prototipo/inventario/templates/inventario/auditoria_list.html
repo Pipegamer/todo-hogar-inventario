@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Auditoría y Alertas · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Auditoría Inmutable y Alertas de Inventario</h1>
+    <p class="page-subtitle">Trazabilidad completa de variaciones de stock, notificaciones de reposición y seguridad de accesos.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Bandeja de Alertas de Stock Crítico Enviadas</div>
+      <div class="card-subtitle">Notificaciones despachadas por correo al área de compras</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Sucursal</th><th>Producto</th><th>Destinatario</th><th>Orden Sugerida</th><th>Estado</th><th>Acción</th></tr></thead>
+      <tbody>
+      {% for n in notificaciones %}
+        <tr class="{% if not n.leida %}notif-unread{% endif %}">
+          <td class="num">{{ n.fecha|date:"d/m/Y H:i" }}</td>
+          <td>{{ n.sucursal.nombre }}</td>
+          <td><strong>{{ n.producto.sku }}</strong> · {{ n.producto.nombre }}</td>
+          <td>{{ n.destinatario_email }}</td>
+          <td>{% if n.orden_compra %}<a href="{% url 'comprobante_oc' n.orden_compra.pk %}" class="auth-link">{{ n.orden_compra.codigo_oc }}</a>{% else %}—{% endif %}</td>
+          <td>{% if n.leida %}<span class="badge badge-ok">Revisada</span>{% else %}<span class="badge badge-warn">Pendiente</span>{% endif %}</td>
+          <td>
+            {% if not n.leida %}
+              <form method="post" action="{% url 'notificacion_leer' n.pk %}" class="inline-form">
+                {% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">Marcar revisada</button>
+              </form>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">No hay notificaciones de stock crítico registradas todavía.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Historial Inmutable de Movimientos de Stock</div>
+      <div class="card-subtitle">Registros protegidos contra edición o eliminación</div>
+    </div>
+  </div>
+  <form method="get" class="filter-bar">
+    <select name="accion">
+      <option value="">Todas las acciones</option>
+      {% for act in acciones_disponibles %}
+        <option value="{{ act }}" {% if accion_sel == act %}selected{% endif %}>{{ act }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="usuario" value="{{ usuario_q }}" placeholder="Filtrar por usuario...">
+    <button type="submit" class="btn btn-sm">Filtrar</button>
+    <a href="{% url 'auditoria_list' %}" class="btn btn-secondary btn-sm">Limpiar</a>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Acción</th><th>Usuario</th><th>Saldo Anterior</th><th>Saldo Nuevo</th><th>Detalle</th></tr></thead>
+      <tbody>
+      {% for a in aud_page %}
+        <tr>
+          <td class="num">{{ a.fecha|date:"d/m/Y H:i:s" }}</td>
+          <td><span class="badge badge-info">{{ a.accion }}</span></td>
+          <td><strong>{{ a.usuario.username }}</strong></td>
+          <td class="num">{{ a.saldo_anterior }}</td>
+          <td class="num"><strong>{{ a.saldo_nuevo }}</strong></td>
+          <td>{{ a.detalle }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state">No hay registros de auditoría para los filtros seleccionados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if aud_page.paginator.num_pages > 1 %}
+  <div class="pagination">
+    <span>Página {{ aud_page.number }} de {{ aud_page.paginator.num_pages }}</span>
+    <div class="btn-group">
+      {% if aud_page.has_previous %}<a class="btn btn-secondary btn-sm" href="?page_aud={{ aud_page.previous_page_number }}&accion={{ accion_sel }}&usuario={{ usuario_q }}">Anterior</a>{% endif %}
+      {% if aud_page.has_next %}<a class="btn btn-secondary btn-sm" href="?page_aud={{ aud_page.next_page_number }}&accion={{ accion_sel }}&usuario={{ usuario_q }}">Siguiente</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Bitácora Inmutable de Seguridad y Accesos</div>
+      <div class="card-subtitle">Inicios de sesión, bloqueos por fuerza bruta, cambios de cuenta y accesos denegados</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Evento</th><th>Usuario / Intento</th><th>IP</th><th>Ruta</th><th>Detalle</th></tr></thead>
+      <tbody>
+      {% for e in sec_page %}
+        <tr>
+          <td class="num">{{ e.fecha|date:"d/m/Y H:i:s" }}</td>
+          <td>
+            {% if e.tipo_evento == 'LOGIN_OK' or e.tipo_evento == 'CLAVE_CAMBIADA' %}
+              <span class="badge badge-ok">{{ e.tipo_evento }}</span>
+            {% elif e.tipo_evento == 'USUARIO_CREADO' or e.tipo_evento == 'USUARIO_MODIFICADO' or e.tipo_evento == 'USUARIO_ESTADO' %}
+              <span class="badge badge-info">{{ e.tipo_evento }}</span>
+            {% else %}
+              <span class="badge badge-danger">{{ e.tipo_evento }}</span>
+            {% endif %}
+          </td>
+          <td><strong>{{ e.username_intento }}</strong></td>
+          <td class="num">{{ e.ip_origen|default:"—" }}</td>
+          <td><code>{{ e.ruta }}</code></td>
+          <td>{{ e.detalle }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state">Sin eventos de seguridad registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if sec_page.paginator.num_pages > 1 %}
+  <div class="pagination">
+    <span>Página {{ sec_page.number }} de {{ sec_page.paginator.num_pages }}</span>
+    <div class="btn-group">
+      {% if sec_page.has_previous %}<a class="btn btn-secondary btn-sm" href="?page_sec={{ sec_page.previous_page_number }}">Anterior</a>{% endif %}
+      {% if sec_page.has_next %}<a class="btn btn-secondary btn-sm" href="?page_sec={{ sec_page.next_page_number }}">Siguiente</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

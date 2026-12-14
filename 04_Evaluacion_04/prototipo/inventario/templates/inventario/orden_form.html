@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Nueva Orden de Compra · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Crear Orden de Compra</h1>
+    <p class="page-subtitle">Se genera inicialmente en estado Borrador para su revisión y emisión.</p>
+  </div>
+  <a href="{% url 'ordenes_list' %}" class="btn btn-secondary btn-sm">Volver a Órdenes</a>
+</div>
+
+<div class="card form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">Guardar en Borrador</button>
+  </form>
+</div>
+{% endblock %}

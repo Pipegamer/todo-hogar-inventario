@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Órdenes de Compra · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Órdenes de Compra</h1>
+    <p class="page-subtitle">Bodega puede proponer borradores; Gerencia y Administración emiten o cancelan; Bodega recibe.</p>
+  </div>
+  <a href="{% url 'orden_create' %}" class="btn">+ Proponer / Nueva Orden</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Código OC</th><th>Fecha</th><th>Proveedor</th><th>Sucursal Destino</th><th>Detalle</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+      {% for o in ordenes %}
+        <tr>
+          <td><strong>{{ o.codigo_oc }}</strong></td>
+          <td class="num">{{ o.fecha_emision|date:"d/m/Y H:i" }}</td>
+          <td>{{ o.proveedor.razon_social }}</td>
+          <td>{{ o.sucursal_destino.nombre }}</td>
+          <td>{% for d in o.detalles.all %}{{ d.producto.sku }} (x{{ d.cantidad }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td class="num"><strong>{{ o.total|clp }}</strong></td>
+          <td>
+            {% if o.estado == 'BORRADOR' %}<span class="badge badge-warn">Borrador</span>
+            {% elif o.estado == 'EMITIDA' %}<span class="badge badge-info">Emitida</span>
+            {% elif o.estado == 'RECIBIDA' %}<span class="badge badge-ok">Recibida</span>
+            {% else %}<span class="badge badge-danger">Cancelada</span>{% endif %}
+          </td>
+          <td>
+            <div class="actions-cell">
+              <a href="{% url 'comprobante_oc' o.pk %}" class="btn btn-secondary btn-sm">Ver OC</a>
+              {% if o.estado == 'BORRADOR' and rol_usuario != 'BODEGUERO' %}
+                <form method="post" action="{% url 'orden_accion' o.pk 'emitir' %}" class="inline-form">
+                  {% csrf_token %}<button type="submit" class="btn btn-sm">Emitir</button>
+                </form>
+                <form method="post" action="{% url 'orden_accion' o.pk 'cancelar' %}" class="inline-form" data-confirm="¿Cancelar la orden {{ o.codigo_oc }}?">
+                  {% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
+                </form>
+              {% elif o.estado == 'EMITIDA' and rol_usuario != 'GERENTE' %}
+                <form method="post" action="{% url 'orden_accion' o.pk 'recibir' %}" class="inline-form" data-confirm="¿Confirmar recepción física de {{ o.codigo_oc }} e ingresar stock?">
+                  {% csrf_token %}<button type="submit" class="btn btn-success btn-sm">Recibir en Bodega</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state">No hay órdenes de compra registradas.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static media_local %}
+{% block title %}Acceso Intranet · Todo Hogar{% endblock %}
+{% block body %}
+<div class="auth-split">
+  <aside class="auth-photo-pane">
+    <img src="{% img_local 'login_tienda' %}" alt="Showroom Todo Hogar" class="auth-photo-img">
+    <div class="auth-photo-overlay"></div>
+
+    <div class="auth-photo-top">
+      <div class="pub-brand">
+        <span class="brand-mark brand-mark-lg">TH</span>
+        <span>
+          <span class="brand-title">Todo Hogar</span><br>
+          <span class="brand-sub">Intranet de Operaciones</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="auth-photo-bottom">
+      <span class="hero-eyebrow">Red de Sucursales · Temuco</span>
+      <h2>Gestión de inventario y despacho en un solo lugar.</h2>
+      <p>
+        Portal interno exclusivo para bodega, sala de ventas, administración y gerencia de Todo Hogar.
+      </p>
+    </div>
+  </aside>
+
+  <section class="auth-form-pane">
+    <div class="auth-form-bar">
+      <a href="{% url 'home' %}" class="btn btn-secondary btn-sm">&larr; Volver a la tienda</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="themeToggle">Modo Oscuro</button>
+    </div>
+
+    <main class="auth-form-center">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" aria-label="Cerrar">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="auth-card">
+        <h1 class="auth-card-title">Acceso a la Intranet</h1>
+        <p class="auth-card-hint">Ingresa tus credenciales corporativas para acceder a tu sucursal.</p>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+            {{ form.username }}
+            {{ form.username.errors }}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+            <div class="password-field">
+              {{ form.password }}
+              <button
+                type="button"
+                class="password-toggle"
+                data-toggle-password="{{ form.password.id_for_label }}"
+                aria-label="Mostrar u ocultar contraseña"
+                aria-pressed="false"
+                title="Mostrar contraseña"
+              >
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            {{ form.password.errors }}
+          </div>
+
+          <button type="submit" class="btn btn-block">Iniciar sesión</button>
+        </form>
+
+        <div class="auth-links">
+          <span class="text-muted">¿Problemas de acceso?</span>
+          <a href="{% url 'password_reset' %}" class="auth-link">¿Olvidaste tu contraseña?</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="auth-footer">
+      &copy; 2026 Todo Hogar · Acceso exclusivo para colaboradores autorizados
+    </footer>
+  </section>
+</div>
+{% endblock %}

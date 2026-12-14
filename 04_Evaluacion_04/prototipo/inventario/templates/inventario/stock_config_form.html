@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Configurar Stock · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Configurar Parámetros de Bodega</h1>
+    <p class="page-subtitle">{{ inv.producto.sku }} — {{ inv.producto.nombre }} en {{ inv.sucursal.nombre }}</p>
+  </div>
+  <a href="{% url 'stock_list' %}" class="btn btn-secondary btn-sm">Volver a Stock</a>
+</div>
+
+<div class="card form-card">
+  <p class="form-hint">Stock físico actual: <strong>{{ inv.stock_fisico }} unidades</strong>. Ajusta aquí el umbral mínimo de alerta y la ubicación física en bodega.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">Guardar Configuración</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Acceso Denegado · Todo Hogar{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <div class="error-code">403</div>
+  <span class="badge badge-danger">Acceso restringido</span>
+  <h1>No tienes permisos para esta sección</h1>
+  <p class="error-desc">
+    Tu perfil actual (<strong>{{ rol_actual|default:"Sin permisos" }}</strong>) no cuenta con autorización
+    para acceder a este módulo. Si lo necesitas para tus labores, solicítalo al administrador.
+  </p>
+  <a href="{% url 'dashboard' %}" class="btn">Volver al Resumen</a>
+</div>
+{% endblock %}

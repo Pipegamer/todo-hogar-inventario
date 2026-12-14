@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Error interno · Todo Hogar{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <div class="error-code">500</div>
+  <span class="badge badge-danger">Error del sistema</span>
+  <h1>Ocurrió un problema inesperado</h1>
+  <p class="error-desc">No pudimos completar tu solicitud en este momento. Intenta nuevamente o contacta a soporte interno.</p>
+  <a href="{% url 'dashboard' %}" class="btn">Volver al Resumen</a>
+</div>
+{% endblock %}

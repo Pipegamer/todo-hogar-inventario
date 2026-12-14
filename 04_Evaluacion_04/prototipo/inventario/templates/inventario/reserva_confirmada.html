@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Reserva Confirmada {{ reserva.folio }} · Todo Hogar{% endblock %}
+{% block body %}
+<div class="public-shell">
+  <header class="pub-nav no-print">
+    <div class="pub-nav-inner">
+      <a href="{% url 'home' %}" class="pub-brand">
+        <span class="brand-mark">TH</span>
+        <span>
+          <span class="pub-brand-name">Todo Hogar</span><br>
+          <span class="pub-brand-sub">Comprobante de Reserva Web</span>
+        </span>
+      </a>
+      <div class="pub-actions">
+        <a href="{% url 'seguimiento_publico' %}?folio={{ reserva.folio_corto|default:reserva.folio|urlencode }}" class="btn btn-secondary btn-sm">Seguir mi reserva</a>
+        <a href="{% url 'home' %}#vitrina" class="btn btn-secondary btn-sm">Seguir viendo catálogo</a>
+        <button type="button" class="btn btn-sm" data-print-page>Imprimir / Guardar PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="pub-section">
+    <article class="card doc-card">
+      <div class="receipt-banner">
+        ¡Reserva confirmada! Tu producto quedó apartado en {{ reserva.sucursal }}.
+      </div>
+
+      <div class="doc-head">
+        <div>
+          <h2>Todo Hogar · Comprobante de Retiro</h2>
+          <div class="text-muted">Presenta este folio en caja para retirar y pagar tu compra</div>
+        </div>
+        <div>
+          <div class="doc-folio">{{ reserva.folio }}</div>
+          <div class="text-muted num">{{ reserva.fecha }}</div>
+        </div>
+      </div>
+
+      <div class="doc-meta-grid">
+        <div><div class="doc-meta-label">Cliente</div><strong>{{ reserva.cliente }}</strong></div>
+        <div><div class="doc-meta-label">Correo</div><strong>{{ reserva.email }}</strong></div>
+        <div><div class="doc-meta-label">Sucursal de Retiro</div><strong>{{ reserva.sucursal }}</strong></div>
+        <div><div class="doc-meta-label">Dirección</div><strong>{{ reserva.direccion }}</strong></div>
+        {% if reserva.fecha_limite %}
+        <div><div class="doc-meta-label">Plazo máximo de retiro</div><strong class="num">{{ reserva.fecha_limite }}</strong></div>
+        <div><div class="doc-meta-label">Estado inicial</div><span class="badge badge-warn">Reserva confirmada</span></div>
+        {% endif %}
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th><th>Precio Unitario</th><th>Total a Pagar</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>{{ reserva.sku }}</strong></td>
+              <td>{{ reserva.producto }}</td>
+              <td class="num">{{ reserva.cantidad }}</td>
+              <td class="num">{{ reserva.precio_unitario|clp }}</td>
+              <td class="num"><strong>{{ reserva.total|clp }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-total num">Total a pagar en tienda: {{ reserva.total|clp }}</div>
+
+      <div class="btn-group no-print">
+        <button type="button" class="btn" data-print-page>Imprimir / Guardar PDF</button>
+        <a href="{% url 'seguimiento_publico' %}?folio={{ reserva.folio_corto|default:reserva.folio|urlencode }}" class="btn btn-secondary">Ver estado en tiempo real</a>
+        <a href="{% url 'home' %}#vitrina" class="btn btn-secondary">Volver a la tienda</a>
+      </div>
+    </article>
+  </main>
+</div>
+{% endblock %}

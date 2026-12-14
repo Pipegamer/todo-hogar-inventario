@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Reportes Analíticos · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reportes Analíticos de Inventario</h1>
+    <p class="page-subtitle">Valorización por sucursal, rotación de ventas y control de mermas.</p>
+  </div>
+  <div class="btn-group">
+    <a href="{% url 'exportar_csv' %}?sucursal={{ sucursal_sel }}" class="btn btn-success btn-sm">Exportar CSV (Excel)</a>
+    <a href="{% url 'reportes_pdf' %}?sucursal={{ sucursal_sel }}&desde={{ desde }}&hasta={{ hasta }}" target="_blank" rel="noopener" class="btn btn-sm">Vista PDF / Imprimir</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <select name="sucursal">
+      <option value="">Todas las sucursales</option>
+      {% for s in sucursales %}
+        <option value="{{ s.id }}" {% if sucursal_sel == s.id|stringformat:"s" %}selected{% endif %}>{{ s.nombre }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="desde" value="{{ desde }}" aria-label="Fecha desde">
+    <input type="date" name="hasta" value="{{ hasta }}" aria-label="Fecha hasta">
+    <button type="submit" class="btn btn-sm">Aplicar Filtros</button>
+    <a href="{% url 'reportes' %}" class="btn btn-secondary btn-sm">Limpiar</a>
+  </form>
+</div>
+
+<section class="kpi-grid-4">
+  <article class="kpi-card">
+    <div><div class="kpi-label">Valorización Filtrada</div><div class="kpi-value num">{{ total_valorizacion|clp }}</div></div>
+  </article>
+  <article class="kpi-card">
+    <div><div class="kpi-label">Unidades Totales</div><div class="kpi-value num">{{ total_unidades }}</div></div>
+  </article>
+  <article class="kpi-card">
+    <div><div class="kpi-label">Ítems en Stock Crítico</div><div class="kpi-value num">{{ total_criticos }}</div></div>
+  </article>
+  <article class="kpi-card">
+    <div><div class="kpi-label">Unidades en Merma</div><div class="kpi-value num">{{ total_unidades_merma }}</div></div>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header"><div class="card-title">Valorización por Sucursal</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Sucursal</th><th>Tipo</th><th>SKUs</th><th>Unidades</th><th>Ítems Críticos</th><th>Valorización</th></tr></thead>
+      <tbody>
+      {% for r in resumen_sucursales %}
+        <tr>
+          <td><strong>{{ r.sucursal.nombre }}</strong></td>
+          <td>{% if r.sucursal.es_bodega_central %}<span class="badge badge-info">Bodega Central</span>{% else %}<span class="badge badge-accent">Tienda</span>{% endif %}</td>
+          <td class="num">{{ r.skus }}</td>
+          <td class="num">{{ r.unidades }}</td>
+          <td class="num">{% if r.criticos > 0 %}<span class="badge badge-danger">{{ r.criticos }}</span>{% else %}<span class="badge badge-ok">0</span>{% endif %}</td>
+          <td class="num"><strong>{{ r.valorizacion|clp }}</strong></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="split-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Rotación de Productos (Ventas)</div>
+        <div class="card-subtitle">Artículos con mayor salida en el período seleccionado</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>SKU</th><th>Producto</th><th>Unidades</th><th>Monto</th></tr></thead>
+        <tbody>
+        {% for item in rotacion %}
+          <tr>
+            <td><strong>{{ item.producto__sku }}</strong></td>
+            <td>{{ item.producto__nombre }}</td>
+            <td class="num"><strong>{{ item.unidades_vendidas }}</strong></td>
+            <td class="num">{{ item.monto_total|clp }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty-state">No hay ventas en el rango seleccionado.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Discrepancias, Ajustes y Mermas</div>
+        <div class="card-subtitle">Descuentos por merma registrados en bodega</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Folio</th><th>SKU</th><th>Cant.</th><th>Motivo</th></tr></thead>
+        <tbody>
+        {% for m in mermas %}
+          <tr>
+            <td class="num">{{ m.movimiento.fecha|date:"d/m/Y" }}</td>
+            <td><strong>{{ m.movimiento.documento_referencia }}</strong></td>
+            <td>{{ m.producto.sku }}</td>
+            <td class="num"><span class="badge badge-danger">-{{ m.cantidad }}</span></td>
+            <td>{{ m.movimiento.observacion|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty-state">Sin mermas ni ajustes en el período.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

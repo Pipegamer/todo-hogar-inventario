@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Stock por Sucursal · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Stock por Sucursal</h1>
+    <p class="page-subtitle">Disponibilidad física en tiempo real filtrable por sucursal, categoría, ubicación o riesgo de quiebre.</p>
+  </div>
+  <div class="btn-group">
+    <a href="{% url 'api_stock_json' %}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">API Stock (JSON)</a>
+    {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'BODEGUERO' %}
+      <a href="{% url 'entrada_mercaderia' %}" class="btn btn-sm">+ Registrar Entrada</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="intranet-filter-bar">
+    <input type="text" name="q" value="{{ q }}" placeholder="SKU, producto o ubicación (ej: BODEGA-A1)..." autofocus>
+
+    <select name="sucursal" aria-label="Filtrar por sucursal" data-auto-submit>
+      <option value="">Todas las sucursales</option>
+      {% for s in sucursales %}
+        <option value="{{ s.id }}" {% if sucursal_sel == s.id|stringformat:"s" %}selected{% endif %}>{{ s.nombre }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="categoria" aria-label="Filtrar por categoría" data-auto-submit>
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}
+        <option value="{{ c.id }}" {% if cat_sel == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="orden" aria-label="Ordenar stock" data-auto-submit>
+      <option value="default" {% if orden_sel == 'default' %}selected{% endif %}>Orden: Sucursal / SKU</option>
+      <option value="stock_asc" {% if orden_sel == 'stock_asc' %}selected{% endif %}>Menor stock primero</option>
+      <option value="stock_desc" {% if orden_sel == 'stock_desc' %}selected{% endif %}>Mayor stock primero</option>
+      <option value="sku" {% if orden_sel == 'sku' %}selected{% endif %}>Código SKU</option>
+    </select>
+
+    <div class="btn-group">
+      <label class="filter-check">
+        <input type="checkbox" name="criticos" value="1" {% if solo_criticos %}checked{% endif %} data-auto-submit>
+        Críticos
+      </label>
+      <button type="submit" class="btn btn-sm">Filtrar</button>
+      {% if q or sucursal_sel or cat_sel or solo_criticos or orden_sel != 'default' %}
+        <a href="{% url 'stock_list' %}" class="btn btn-secondary btn-sm">Limpiar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="results-bar">
+    <span>Registros de inventario mostrados: <strong>{{ total_resultados }}</strong></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Sucursal</th><th>SKU</th><th>Producto</th><th>Categoría</th><th>Ubicación</th><th>Stock Físico</th><th>Mínimo</th><th>Valorización</th><th>Estado</th>
+          {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'BODEGUERO' %}<th>Parámetros</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for inv in inventarios %}
+        <tr>
+          <td>{{ inv.sucursal.nombre }}</td>
+          <td><strong>{{ inv.producto.sku }}</strong></td>
+          <td>{{ inv.producto.nombre }}</td>
+          <td>{{ inv.producto.categoria.nombre }}</td>
+          <td><code>{{ inv.ubicacion_bodega }}</code></td>
+          <td class="num"><strong>{{ inv.stock_fisico }}</strong></td>
+          <td class="num">{{ inv.stock_minimo }}</td>
+          <td class="num">{{ inv.valorizacion|clp }}</td>
+          <td>
+            {% if inv.es_critico %}<span class="badge badge-danger">Crítico</span>
+            {% else %}<span class="badge badge-ok">Óptimo</span>{% endif %}
+          </td>
+          {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'BODEGUERO' %}
+          <td><a href="{% url 'stock_config' inv.pk %}" class="btn btn-secondary btn-sm">Configurar</a></td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="10" class="empty-state">No existen registros para los filtros seleccionados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

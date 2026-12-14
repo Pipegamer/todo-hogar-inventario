@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% load static formato_clp %}
+{% block title %}Resumen Operativo · Todo Hogar{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'inventario/js/dashboard_charts.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Resumen Operativo de Inventario</h1>
+    <p class="page-subtitle">Estado consolidado de bodegas, stock crítico y abastecimiento en tiempo real.</p>
+  </div>
+  <div class="btn-group">
+    {% if notificaciones_pendientes > 0 and rol_usuario == 'ADMINISTRADOR' or notificaciones_pendientes > 0 and rol_usuario == 'GERENTE' %}
+      <a href="{% url 'auditoria_list' %}" class="btn btn-secondary btn-sm">Alertas pendientes ({{ notificaciones_pendientes }})</a>
+    {% endif %}
+    {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'BODEGUERO' %}
+      <a href="{% url 'entrada_mercaderia' %}" class="btn btn-sm">+ Entrada Bodega</a>
+    {% endif %}
+    {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'VENDEDOR' %}
+      <a href="{% url 'venta_despacho' %}" class="btn btn-success btn-sm">+ Registrar Venta</a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Productos Activos</div>
+      <div class="kpi-value num">{{ total_productos }}</div>
+      <div class="kpi-note">Catálogo maestro SKU</div>
+    </div>
+    <div class="kpi-icon accent">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Unidades en Stock</div>
+      <div class="kpi-value num">{{ total_unidades }}</div>
+      <div class="kpi-note">En {{ total_sucursales }} sucursales activas</div>
+    </div>
+    <div class="kpi-icon ok">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Valorización Total</div>
+      <div class="kpi-value num">{{ valorizacion_total|clp }}</div>
+      <div class="kpi-note">Precio venta × existencias</div>
+    </div>
+    <div class="kpi-icon info">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Alertas Stock Crítico</div>
+      <div class="kpi-value num">{{ alertas_criticas|length }}</div>
+      <div class="kpi-note">Stock físico bajo el mínimo</div>
+    </div>
+    <div class="kpi-icon danger">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Traspasos en Tránsito</div>
+      <div class="kpi-value num">{{ traspasos_transito }}</div>
+      <div class="kpi-note">Pendientes de recepción física</div>
+    </div>
+    <div class="kpi-icon accent">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div>
+      <div class="kpi-label">Órdenes en Borrador</div>
+      <div class="kpi-value num">{{ ordenes_borrador }}</div>
+      <div class="kpi-note">Reposición pendiente de emisión</div>
+    </div>
+    <div class="kpi-icon info">
+      <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+  </article>
+</section>
+
+<section class="charts-grid">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Stock Físico vs. Stock Mínimo por Sucursal</div>
+        <div class="card-subtitle">Distribución de unidades en bodega y salas de venta</div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="chartSucursales" class="chart-canvas"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot dot-accent"></span> Stock Físico Actual</span>
+      <span class="legend-item"><span class="legend-dot dot-slate"></span> Umbral Stock Mínimo</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Valorización por Categoría ($ CLP)</div>
+        <div class="card-subtitle">Participación financiera del inventario activo</div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="chartCategorias" class="chart-canvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="split-grid">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Alertas de Stock Crítico</div>
+        <div class="card-subtitle">Artículos que requieren reposición inmediata</div>
+      </div>
+      <span class="badge badge-danger">{{ alertas_criticas|length }} críticos</span>
+    </div>
+    {% if alertas_criticas %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Sucursal</th><th>SKU</th><th>Producto</th><th>Nivel</th><th>Saldo</th></tr>
+        </thead>
+        <tbody>
+        {% for inv in alertas_criticas %}
+          <tr>
+            <td>{{ inv.sucursal.nombre }}</td>
+            <td><strong>{{ inv.producto.sku }}</strong></td>
+            <td>{{ inv.producto.nombre }}</td>
+            <td><progress class="stock-meter" value="{{ inv.stock_fisico }}" max="{{ inv.stock_minimo|default:1 }}"></progress></td>
+            <td class="num"><span class="badge badge-danger">{{ inv.stock_fisico }} / {{ inv.stock_minimo }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No hay productos bajo el stock mínimo.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Cobertura de Stock</div>
+        <div class="card-subtitle">Top 6 ítems más cercanos al umbral mínimo</div>
+      </div>
+    </div>
+    <div class="chart-box-sm">
+      <canvas id="chartRiesgo" class="chart-canvas"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot dot-danger"></span> Crítico (&le;100%)</span>
+      <span class="legend-item"><span class="legend-dot dot-warn"></span> Alerta (101–150%)</span>
+      <span class="legend-item"><span class="legend-dot dot-ok"></span> Óptimo (&gt;150%)</span>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Últimos Movimientos de Inventario</div>
+      <div class="card-subtitle">Entradas, ventas, ajustes y traspasos recientes</div>
+    </div>
+    <a href="{% url 'stock_list' %}" class="btn btn-secondary btn-sm">Ver stock completo</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Documento</th><th>Detalle</th><th>Origen / Destino</th><th>Estado</th><th>Usuario</th></tr></thead>
+      <tbody>
+      {% for m in ultimos_movimientos %}
+        <tr>
+          <td class="num">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+          <td><strong>{{ m.get_tipo_movimiento_display }}</strong></td>
+          <td>{{ m.documento_referencia }}</td>
+          <td>{% for d in m.detalles.all %}{{ d.producto.sku }} (x{{ d.cantidad }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td>{{ m.sucursal_origen.nombre|default:"—" }} &rarr; {{ m.sucursal_destino.nombre|default:"—" }}</td>
+          <td>
+            {% if m.estado == 'EN_TRANSITO' %}<span class="badge badge-warn">En Tránsito</span>
+            {% else %}<span class="badge badge-ok">{{ m.get_estado_display }}</span>{% endif %}
+          </td>
+          <td>{{ m.usuario.username }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">Aún no se registran movimientos operativos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ chart_sucursales|json_script:"data-sucursales" }}
+{{ chart_categorias|json_script:"data-categorias" }}
+{{ chart_riesgo|json_script:"data-riesgo" }}
+{% endblock %}

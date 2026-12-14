@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load formato_clp media_local %}
+{% block title %}Catálogo de Productos · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Catálogo de Productos</h1>
+    <p class="page-subtitle">Consulta y filtra artículos por SKU, categoría, proveedor, estado y precio.</p>
+  </div>
+  {% if rol_usuario == 'ADMINISTRADOR' %}
+    <a href="{% url 'producto_create' %}" class="btn">+ Nuevo Producto</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="intranet-filter-bar">
+    <input type="text" name="q" value="{{ q }}" placeholder="Escanear SKU o buscar producto..." autofocus>
+
+    <select name="categoria" aria-label="Filtrar por categoría" data-auto-submit>
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}
+        <option value="{{ c.id }}" {% if cat_sel == c.id|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="proveedor" aria-label="Filtrar por proveedor" data-auto-submit>
+      <option value="">Todos los proveedores</option>
+      {% for prov in proveedores %}
+        <option value="{{ prov.id }}" {% if prov_sel == prov.id|stringformat:'s' %}selected{% endif %}>{{ prov.razon_social }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="estado" aria-label="Filtrar por estado" data-auto-submit>
+      <option value="">Todos los estados</option>
+      <option value="activos" {% if estado_sel == 'activos' %}selected{% endif %}>Solo activos</option>
+      <option value="inactivos" {% if estado_sel == 'inactivos' %}selected{% endif %}>Solo inactivos</option>
+    </select>
+
+    <div class="btn-group">
+      <select name="orden" aria-label="Ordenar catálogo" data-auto-submit>
+        <option value="sku" {% if orden_sel == 'sku' %}selected{% endif %}>Orden: SKU</option>
+        <option value="nombre" {% if orden_sel == 'nombre' %}selected{% endif %}>Nombre (A–Z)</option>
+        <option value="precio_asc" {% if orden_sel == 'precio_asc' %}selected{% endif %}>Precio menor</option>
+        <option value="precio_desc" {% if orden_sel == 'precio_desc' %}selected{% endif %}>Precio mayor</option>
+      </select>
+      <button type="submit" class="btn btn-sm">Buscar</button>
+      {% if q or cat_sel or prov_sel or estado_sel or orden_sel != 'sku' %}
+        <a href="{% url 'catalogo_list' %}" class="btn btn-secondary btn-sm">Limpiar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="results-bar">
+    <span>Resultados encontrados: <strong>{{ total_resultados }}</strong></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th><th>SKU</th><th>Categoría</th><th>Proveedor Habitual</th><th>Precio Venta</th><th>Estado</th>
+          {% if rol_usuario == 'ADMINISTRADOR' %}<th>Acciones</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in productos %}
+        <tr>
+          <td>
+            <div class="prod-cell">
+              <img src="{% img_producto p %}" alt="{{ p.nombre }}" class="prod-thumb">
+              <span>{{ p.nombre }}</span>
+            </div>
+          </td>
+          <td><strong>{{ p.sku }}</strong></td>
+          <td>{{ p.categoria.nombre }}</td>
+          <td>{{ p.proveedor_habitual.razon_social|default:"—" }}</td>
+          <td class="num"><strong>{{ p.precio_venta|clp }}</strong></td>
+          <td>
+            {% if p.activo %}<span class="badge badge-ok">Activo</span>
+            {% else %}<span class="badge badge-danger">Inactivo</span>{% endif %}
+          </td>
+          {% if rol_usuario == 'ADMINISTRADOR' %}
+          <td><a href="{% url 'producto_edit' p.pk %}" class="btn btn-secondary btn-sm">Editar</a></td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">No se encontraron productos para los filtros seleccionados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

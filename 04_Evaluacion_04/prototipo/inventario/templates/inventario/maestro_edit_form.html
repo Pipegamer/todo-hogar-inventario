@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ titulo }}</h1>
+  <a href="{% url volver_url %}" class="btn btn-secondary btn-sm">Volver</a>
+</div>
+<div class="card form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name == 'activa' or field.name == 'activo' or field.name == 'es_bodega_central' %}
+        <div class="form-group checkbox-group">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}
+        <div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn">Guardar Cambios</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Orden {{ orden.codigo_oc }} · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <h1>Orden de Compra</h1>
+  <div class="btn-group">
+    <button type="button" class="btn" data-print-page>Imprimir / Guardar PDF</button>
+    <a href="{% url 'ordenes_list' %}" class="btn btn-secondary btn-sm">Volver a Órdenes</a>
+  </div>
+</div>
+
+<article class="card doc-card">
+  <div class="doc-head">
+    <div>
+      <h2>Todo Hogar · Abastecimiento</h2>
+      <div class="text-muted">Orden de Compra Oficial</div>
+    </div>
+    <div>
+      <div class="doc-folio">{{ orden.codigo_oc }}</div>
+      <div class="text-muted num">{{ orden.fecha_emision|date:"d/m/Y H:i" }}</div>
+    </div>
+  </div>
+
+  <div class="doc-meta-grid">
+    <div><div class="doc-meta-label">Proveedor</div><strong>{{ orden.proveedor.razon_social }} ({{ orden.proveedor.rut }})</strong></div>
+    <div><div class="doc-meta-label">Estado</div><strong>{{ orden.get_estado_display }}</strong></div>
+    <div><div class="doc-meta-label">Sucursal Recepción</div><strong>{{ orden.sucursal_destino.nombre }}</strong></div>
+    <div><div class="doc-meta-label">Solicitado por</div><strong>{{ orden.creado_por.get_full_name|default:orden.creado_por.username }}</strong></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th><th>Costo Unitario</th><th>Subtotal</th></tr></thead>
+      <tbody>
+      {% for d in orden.detalles.all %}
+        <tr>
+          <td><strong>{{ d.producto.sku }}</strong></td>
+          <td>{{ d.producto.nombre }}</td>
+          <td class="num">{{ d.cantidad }}</td>
+          <td class="num">{{ d.costo_unitario|clp }}</td>
+          <td class="num"><strong>{{ d.subtotal|clp }}</strong></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="doc-total num">Total Orden: {{ orden.total|clp }}</div>
+</article>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Proveedores · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Maestros del Sistema</h1>
+    <p class="page-subtitle">Proveedores oficiales con validación de RUT chileno (Módulo 11).</p>
+  </div>
+</div>
+
+<nav class="tab-nav">
+  <a class="tab-link" href="{% url 'categorias_list' %}">Categorías</a>
+  <a class="tab-link active" href="{% url 'proveedores_list' %}">Proveedores</a>
+  <a class="tab-link" href="{% url 'sucursales_list' %}">Sucursales</a>
+</nav>
+
+<div class="master-grid">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Proveedores Registrados</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RUT</th><th>Razón Social</th><th>Correo</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+        {% for p in proveedores %}
+          <tr>
+            <td class="num"><strong>{{ p.rut }}</strong></td>
+            <td>{{ p.razon_social }}</td>
+            <td>{{ p.email }}</td>
+            <td>{% if p.activo %}<span class="badge badge-ok">Activo</span>{% else %}<span class="badge badge-danger">Inactivo</span>{% endif %}</td>
+            <td><a href="{% url 'proveedor_edit' p.pk %}" class="btn btn-secondary btn-sm">Editar</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Nuevo Proveedor</div></div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        {% if field.name == 'activo' %}
+          <div class="form-group checkbox-group">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          <div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">Guardar Proveedor</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

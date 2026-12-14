@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Usuarios y Permisos · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Usuarios y Permisos</h1>
+    <p class="page-subtitle">Administración de colaboradores, perfiles RBAC y sucursal asignada.</p>
+  </div>
+</div>
+
+<div class="master-grid">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Cuentas Registradas</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Sucursal</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+        {% for p in perfiles %}
+          <tr>
+            <td><strong>{{ p.user.username }}</strong></td>
+            <td>{{ p.user.get_full_name|default:"—" }}<div class="text-muted">{{ p.user.email }}</div></td>
+            <td><span class="badge badge-info">{{ p.get_rol_display }}</span></td>
+            <td>{{ p.sucursal_asignada.nombre|default:"Todas" }}</td>
+            <td>
+              {% if p.activo and p.user.is_active %}<span class="badge badge-ok">Activa</span>
+              {% else %}<span class="badge badge-danger">Inactiva</span>{% endif %}
+            </td>
+            <td>
+              <div class="actions-cell">
+                <a href="{% url 'usuario_edit' p.pk %}" class="btn btn-secondary btn-sm">Editar</a>
+                {% if p.user_id != user.id %}
+                  <form method="post" action="{% url 'usuario_toggle' p.pk %}" class="inline-form" data-confirm="¿Cambiar el estado de acceso del usuario {{ p.user.username }}?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if p.activo %}btn-danger{% else %}btn-success{% endif %} btn-sm">
+                      {% if p.activo %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Crear Nueva Cuenta</div></div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Crear Usuario</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

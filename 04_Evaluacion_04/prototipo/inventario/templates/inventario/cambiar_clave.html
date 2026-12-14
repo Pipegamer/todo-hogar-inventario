@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Cambiar Contraseña · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Cambiar Contraseña</h1>
+    <p class="page-subtitle">Actualiza tu clave de acceso siguiendo las políticas de seguridad de la cuenta.</p>
+  </div>
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm">Volver al Resumen</a>
+</div>
+
+<div class="card form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text|safe }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">Actualizar Contraseña</button>
+  </form>
+</div>
+{% endblock %}

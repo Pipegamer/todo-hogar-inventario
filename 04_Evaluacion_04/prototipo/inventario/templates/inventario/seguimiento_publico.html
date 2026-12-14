@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Seguimiento de Reserva · Todo Hogar{% endblock %}
+{% block body %}
+<div class="public-shell">
+  <header class="pub-nav no-print">
+    <div class="pub-nav-inner">
+      <a href="{% url 'home' %}" class="pub-brand">
+        <span class="brand-mark">TH</span>
+        <span>
+          <span class="pub-brand-name">Todo Hogar</span><br>
+          <span class="pub-brand-sub">Seguimiento de Retiro en Tienda</span>
+        </span>
+      </a>
+      <div class="pub-actions">
+        <a href="{% url 'home' %}#vitrina" class="btn btn-secondary btn-sm">&larr; Volver al catálogo</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="themeToggle">Modo Oscuro</button>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="btn btn-sm">Ir a la Intranet</a>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-sm">Intranet Colaboradores</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="pub-section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Consulta en Línea</div>
+        <h1 class="section-title">Seguir mi Reserva de Retiro</h1>
+        <p class="section-desc">Ingresa tu folio y el correo con el que reservaste para ver en qué etapa se encuentra tu pedido.</p>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="alert-close" aria-label="Cerrar">&times;</button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <section class="card tracker-card no-print">
+      <form method="post" novalidate class="tracker-form-grid">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="{{ form.folio.id_for_label }}">{{ form.folio.label }}</label>
+          {{ form.folio }}
+          {{ form.folio.errors }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn">Consultar estado</button>
+        </div>
+      </form>
+    </section>
+
+    {% if reserva %}
+    <article class="card doc-card">
+      <div class="doc-head">
+        <div>
+          <h2>Estado de tu Retiro en Tienda</h2>
+          <div class="text-muted">Última actualización: {{ reserva.actualizado_en|date:"d/m/Y H:i" }}</div>
+        </div>
+        <div>
+          <div class="doc-folio">{{ reserva.folio_corto }}</div>
+          <span class="badge {% if reserva.paso_actual == 3 %}badge-ok{% elif reserva.paso_actual == 2 %}badge-info{% else %}badge-warn{% endif %}">
+            {{ reserva.get_estado_retiro_display }}
+          </span>
+        </div>
+      </div>
+
+      <div class="tracker-steps">
+        <div class="tracker-step {% if reserva.paso_actual >= 1 %}is-done{% endif %} {% if reserva.paso_actual == 1 %}is-active{% endif %}">
+          <div class="tracker-step-num">1</div>
+          <div class="tracker-step-title">Reserva confirmada</div>
+          <div class="tracker-step-desc">Stock descontado y apartado en tienda. Preparación habitual menor a 2 hrs hábiles.</div>
+        </div>
+        <div class="tracker-step {% if reserva.paso_actual >= 2 %}is-done{% endif %} {% if reserva.paso_actual == 2 %}is-active{% endif %}">
+          <div class="tracker-step-num">2</div>
+          <div class="tracker-step-title">Lista para retirar</div>
+          <div class="tracker-step-desc">Tu pedido ya está esperando en mesón. Presenta este folio para pagar y retirar.</div>
+        </div>
+        <div class="tracker-step {% if reserva.paso_actual >= 3 %}is-done{% endif %} {% if reserva.paso_actual == 3 %}is-active{% endif %}">
+          <div class="tracker-step-num">3</div>
+          <div class="tracker-step-title">Retirada</div>
+          <div class="tracker-step-desc">Entrega completada en sucursal. ¡Gracias por comprar en Todo Hogar!</div>
+        </div>
+      </div>
+
+      <div class="doc-meta-grid">
+        <div><div class="doc-meta-label">Cliente</div><strong>{{ reserva.nombre_cliente }}</strong></div>
+        <div><div class="doc-meta-label">Plazo máximo de retiro</div><strong class="num">{{ reserva.fecha_limite_retiro|date:"d/m/Y H:i" }}</strong></div>
+        <div><div class="doc-meta-label">Sucursal de retiro</div><strong>{{ reserva.movimiento.sucursal_origen.nombre }}</strong></div>
+        <div><div class="doc-meta-label">Dirección</div><strong>{{ reserva.movimiento.sucursal_origen.direccion }}</strong></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th><th>Valor Unitario</th><th>Subtotal</th></tr></thead>
+          <tbody>
+          {% for d in detalles %}
+            <tr>
+              <td><strong>{{ d.producto.sku }}</strong></td>
+              <td>{{ d.producto.nombre }}</td>
+              <td class="num">{{ d.cantidad }}</td>
+              <td class="num">{{ d.costo_unitario|clp }}</td>
+              <td class="num"><strong>{{ d.subtotal|clp }}</strong></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-total num">Total a pagar en tienda: {{ reserva.movimiento.total_movimiento|clp }}</div>
+
+      <div class="btn-group no-print">
+        <button type="button" class="btn btn-sm" data-print-page>Imprimir / Guardar PDF</button>
+        <a href="{% url 'home' %}#vitrina" class="btn btn-secondary btn-sm">Volver al catálogo</a>
+      </div>
+    </article>
+    {% endif %}
+  </main>
+
+  <footer class="pub-footer no-print">
+    <div class="pub-footer-bottom">
+      <span>&copy; 2026 Todo Hogar · Temuco, Chile</span>
+      <span>Consulta protegida por folio y correo electrónico</span>
+    </div>
+  </footer>
+</div>
+{% endblock %}

@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% load static formato_clp media_local %}
+{% block title %}Todo Hogar · Equipamiento, Menaje y Muebles en Temuco{% endblock %}
+{% block body %}
+<div class="public-shell">
+  <header class="pub-nav">
+    <div class="pub-nav-inner">
+      <a href="{% url 'home' %}" class="pub-brand">
+        <span class="brand-mark">TH</span>
+        <span>
+          <span class="pub-brand-name">Todo Hogar</span><br>
+          <span class="pub-brand-sub">Artículos para el hogar · Temuco</span>
+        </span>
+      </a>
+
+      <nav class="pub-links" aria-label="Navegación principal">
+        <a href="#inicio" class="pub-link">Inicio</a>
+        <a href="#categorias" class="pub-link">Categorías</a>
+        <a href="#vitrina" class="pub-link">Catálogo</a>
+        <a href="#sucursales" class="pub-link">Sucursales</a>
+        <a href="{% url 'seguimiento_publico' %}" class="pub-link">Seguir mi reserva</a>
+      </nav>
+
+      <div class="pub-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="themeToggle">Modo Oscuro</button>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="btn btn-sm">Ir a la Intranet &rarr;</a>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-sm">Intranet Colaboradores</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-section" id="inicio">
+    <img src="{% img_local 'hero_hogar' %}" alt="Interior moderno equipado con Todo Hogar" class="hero-bg-img">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <span class="hero-eyebrow">Temuco · Región de La Araucanía</span>
+      <h1 class="hero-title">Equipa cada espacio de tu hogar con retiro hoy en tienda.</h1>
+      <p class="hero-lead">
+        Electrohogar, menaje de cocina y mobiliario funcional con disponibilidad actualizada en vivo
+        en nuestras sucursales de Temuco.
+      </p>
+
+      <form method="get" action="{% url 'home' %}#vitrina" class="hero-search">
+        <input type="text" name="q" value="{{ q }}" placeholder="Busca hervidores, ollas, vajilla, estantes o código SKU...">
+        <button type="submit" class="btn">Buscar</button>
+      </form>
+
+      <div class="btn-group">
+        <a href="#vitrina" class="btn">Explorar Catálogo</a>
+        <a href="#sucursales" class="btn btn-secondary">Ver Sucursales</a>
+      </div>
+
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-val num">{{ total_productos_catalogo }}+</div>
+          <div class="hero-stat-lbl">Productos en catálogo activo</div>
+        </div>
+        <div>
+          <div class="hero-stat-val num">{{ tiendas_publicas|length }}</div>
+          <div class="hero-stat-lbl">Sucursales abiertas en Temuco</div>
+        </div>
+        <div>
+          <div class="hero-stat-val">En vivo</div>
+          <div class="hero-stat-lbl">Disponibilidad sincronizada en tienda</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pub-section" id="categorias">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Nuestras Líneas</div>
+        <h2 class="section-title">Compra por Categoría</h2>
+        <p class="section-desc">Selección diseñada para cocina, organización y equipamiento diario.</p>
+      </div>
+    </div>
+
+    <div class="cat-grid">
+      {% for item in categorias_cards %}
+      <a href="{% url 'home' %}?cat={{ item.categoria.id }}#vitrina" class="cat-card">
+        <img src="{% img_categoria item.categoria %}" alt="{{ item.categoria.nombre }}" class="cat-card-img">
+        <div class="cat-card-scrim"></div>
+        <div class="cat-card-body">
+          <div class="cat-card-title">{{ item.categoria.nombre }}</div>
+          <div class="cat-card-meta">{{ item.total_productos }} producto{% if item.total_productos != 1 %}s{% endif %} en catálogo &rarr;</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="pub-section-alt" id="vitrina">
+    <section class="pub-section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Vitrina en Tiempo Real</div>
+          <h2 class="section-title">Catálogo Todo Hogar</h2>
+          <p class="section-desc">Filtra por nombre, categoría, tienda de retiro, rango de precio o disponibilidad.</p>
+        </div>
+      </div>
+
+      <div class="pill-bar">
+        <a href="{% url 'home' %}#vitrina" class="filter-pill {% if not cat_sel %}active{% endif %}">Todas las categorías</a>
+        {% for item in categorias_cards %}
+          <a href="{% url 'home' %}?cat={{ item.categoria.id }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if suc_sel %}&sucursal={{ suc_sel }}{% endif %}{% if disp_sel %}&disp={{ disp_sel }}{% endif %}{% if orden_sel %}&orden={{ orden_sel }}{% endif %}#vitrina" class="filter-pill {% if cat_sel == item.categoria.id|stringformat:'s' %}active{% endif %}">
+            {{ item.categoria.nombre }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <form method="get" action="{% url 'home' %}#vitrina" class="vitrina-filter-card">
+        <div class="vitrina-filter-grid">
+          <div class="vitrina-field">
+            <label for="pub_q">Buscar producto o SKU</label>
+            <input id="pub_q" type="text" name="q" value="{{ q }}" placeholder="Ej: hervidor, vajilla, TH-ELC...">
+          </div>
+
+          <div class="vitrina-field">
+            <label for="pub_cat">Categoría</label>
+            <select id="pub_cat" name="cat" data-auto-submit>
+              <option value="">Todas</option>
+              {% for item in categorias_cards %}
+                <option value="{{ item.categoria.id }}" {% if cat_sel == item.categoria.id|stringformat:'s' %}selected{% endif %}>{{ item.categoria.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="vitrina-field">
+            <label for="pub_suc">Retiro en sucursal</label>
+            <select id="pub_suc" name="sucursal" data-auto-submit>
+              <option value="">Cualquier tienda</option>
+              {% for s in tiendas_publicas %}
+                <option value="{{ s.id }}" {% if suc_sel == s.id|stringformat:'s' %}selected{% endif %}>{{ s.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="vitrina-field">
+            <label for="pub_disp">Disponibilidad</label>
+            <select id="pub_disp" name="disp" data-auto-submit>
+              <option value="">Todas</option>
+              <option value="CON_STOCK" {% if disp_sel == 'CON_STOCK' %}selected{% endif %}>Con retiro hoy</option>
+              <option value="DISPONIBLE" {% if disp_sel == 'DISPONIBLE' %}selected{% endif %}>Disponible en tienda</option>
+              <option value="ULTIMAS" {% if disp_sel == 'ULTIMAS' %}selected{% endif %}>Últimas unidades</option>
+            </select>
+          </div>
+
+          <div class="vitrina-field">
+            <label for="pub_pmin">Precio mín.</label>
+            <input id="pub_pmin" type="number" name="precio_min" value="{{ precio_min }}" min="0" step="1000" placeholder="$0">
+          </div>
+
+          <div class="vitrina-field">
+            <label for="pub_pmax">Precio máx.</label>
+            <input id="pub_pmax" type="number" name="precio_max" value="{{ precio_max }}" min="0" step="1000" placeholder="$100000">
+          </div>
+        </div>
+
+        <div class="vitrina-filter-footer">
+          <div class="results-summary">
+            Mostrando <strong>{{ total_filtrados }}</strong> de <strong>{{ total_productos_catalogo }}</strong> productos
+          </div>
+          <div class="btn-group">
+            <div class="vitrina-field">
+              <select name="orden" aria-label="Ordenar productos" data-auto-submit>
+                <option value="relevancia" {% if orden_sel == 'relevancia' %}selected{% endif %}>Orden: Destacados</option>
+                <option value="precio_asc" {% if orden_sel == 'precio_asc' %}selected{% endif %}>Precio: menor a mayor</option>
+                <option value="precio_desc" {% if orden_sel == 'precio_desc' %}selected{% endif %}>Precio: mayor a menor</option>
+                <option value="disponibilidad" {% if orden_sel == 'disponibilidad' %}selected{% endif %}>Disponibilidad primero</option>
+                <option value="nombre" {% if orden_sel == 'nombre' %}selected{% endif %}>Nombre (A–Z)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-sm">Aplicar</button>
+            {% if hay_filtros %}
+              <a href="{% url 'home' %}#vitrina" class="btn btn-secondary btn-sm">Limpiar filtros</a>
+            {% endif %}
+          </div>
+        </div>
+      </form>
+
+      <div class="product-grid">
+        {% for entry in vitrina %}
+        <article class="product-card">
+          <div class="product-media">
+            <img src="{% img_producto entry.producto %}" alt="{{ entry.producto.nombre }}">
+            <div class="product-status-float">
+              {% if entry.estado_cod == 'DISPONIBLE' %}
+                <span class="badge badge-ok">{{ entry.estado_txt }}</span>
+              {% elif entry.estado_cod == 'ULTIMAS' %}
+                <span class="badge badge-warn">{{ entry.estado_txt }}</span>
+              {% else %}
+                <span class="badge badge-danger">{{ entry.estado_txt }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="product-body">
+            <div class="product-cat">{{ entry.producto.categoria.nombre }}</div>
+            <h3 class="product-name">{{ entry.producto.nombre }}</h3>
+            <p class="product-desc">{{ entry.producto.descripcion|default:"Artículo seleccionado del catálogo oficial Todo Hogar." }}</p>
+            <div class="product-price-row">
+              <span class="product-price num">{{ entry.producto.precio_venta|clp }}</span>
+              <span class="product-sku">{{ entry.producto.sku }}</span>
+            </div>
+            <div class="product-stores">
+              {% if entry.tiendas_disponibles %}
+                Retiro inmediato: <strong>{{ entry.tiendas_disponibles|join:", " }}</strong>
+              {% else %}
+                Stock sujeto a reposición desde distribución.
+              {% endif %}
+            </div>
+            <div class="product-card-action">
+              {% if entry.tiendas_disponibles %}
+                <a href="{% url 'reserva_publica' entry.producto.pk %}" class="btn btn-block btn-sm">Reservar para retiro</a>
+              {% else %}
+                <span class="btn btn-secondary btn-block btn-sm is-pending">Sin retiro inmediato</span>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+        {% empty %}
+        <div class="card empty-state">
+          No encontramos productos que coincidan con los filtros seleccionados.
+          <div class="btn-group">
+            <a href="{% url 'home' %}#vitrina" class="btn btn-secondary btn-sm">Restablecer catálogo</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="pub-section" id="sucursales">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Dónde Encontrarnos</div>
+        <h2 class="section-title">Nuestras Sucursales en Temuco</h2>
+        <p class="section-desc">Visítanos para asesoría presencial y retiro rápido de tus compras.</p>
+      </div>
+    </div>
+
+    <div class="stores-grid">
+      {% for suc in tiendas_publicas %}
+      <article class="store-card">
+        <span class="badge badge-accent">Retiro en Tienda</span>
+        <h3>{{ suc.nombre }}</h3>
+        <p><strong>Dirección:</strong> {{ suc.direccion }}</p>
+        <p><strong>Horario:</strong> Lunes a Sábado · 09:30 a 20:00 hrs</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="pub-section">
+    <div class="intranet-cta">
+      <div>
+        <h2>¿Formas parte del equipo Todo Hogar?</h2>
+        <p>
+          Accede a la Intranet corporativa para gestionar inventario multicanal, ventas en sala,
+          traspasos entre sucursales, órdenes de compra y reportes ejecutivos.
+        </p>
+      </div>
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn">Entrar al Panel Interno &rarr;</a>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn">Ingresar a la Intranet &rarr;</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <footer class="pub-footer">
+    <div class="pub-footer-inner">
+      <div>
+        <h4>Todo Hogar</h4>
+        <p>Tienda especialista en electrohogar, menaje de cocina y mobiliario para hogares de La Araucanía.</p>
+      </div>
+      <div>
+        <h4>Navegación</h4>
+        <ul>
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#categorias">Categorías</a></li>
+          <li><a href="#vitrina">Catálogo en vivo</a></li>
+          <li><a href="#sucursales">Sucursales Temuco</a></li>
+          <li><a href="{% url 'seguimiento_publico' %}">Seguir mi reserva</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Colaboradores</h4>
+        <ul>
+          <li><a href="{% url 'login' %}">Acceso Intranet</a></li>
+          <li><a href="{% url 'password_reset' %}">Recuperar contraseña</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pub-footer-bottom">
+      <span>&copy; 2026 Todo Hogar · Temuco, Chile</span>
+      <span>Portal comercial y gestión multicanal</span>
+    </div>
+  </footer>
+</div>
+{% endblock %}

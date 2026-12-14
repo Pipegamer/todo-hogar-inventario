@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Despachar Traspaso · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Despachar Traspaso</h1>
+    <p class="page-subtitle">Genera automáticamente la Guía de Despacho (GD) y deja el envío en estado En Tránsito.</p>
+  </div>
+  <a href="{% url 'traspasos_list' %}" class="btn btn-secondary btn-sm">Volver a Traspasos</a>
+</div>
+
+<div class="card form-card">
+  <form method="post" novalidate data-live-stock-form data-sucursal-field="sucursal_origen" data-producto-field="producto">
+    {% csrf_token %}
+    <div class="live-stock-pill is-neutral" data-live-stock-output>Selecciona sucursal de origen y producto para consultar stock en vivo.</div>
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">Despachar y Emitir Guía</button>
+  </form>
+</div>
+{% endblock %}

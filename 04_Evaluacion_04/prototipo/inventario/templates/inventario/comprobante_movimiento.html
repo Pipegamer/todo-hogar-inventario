@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Comprobante {{ mov.documento_referencia }} · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <h1>Comprobante Digital</h1>
+  <div class="btn-group">
+    <button type="button" class="btn" data-print-page>Imprimir / Guardar PDF</button>
+    <a href="{% url 'stock_list' %}" class="btn btn-secondary btn-sm">Ir a Stock</a>
+  </div>
+</div>
+
+<article class="card doc-card">
+  <div class="doc-head">
+    <div>
+      <div class="brand-title" style="color:inherit;">Todo Hogar · Gestión de Inventario</div>
+      <div class="text-muted">{{ mov.get_tipo_movimiento_display }}</div>
+    </div>
+    <div>
+      <div class="doc-folio">{{ mov.documento_referencia }}</div>
+      <div class="text-muted num">{{ mov.fecha|date:"d/m/Y H:i:s" }}</div>
+    </div>
+  </div>
+
+  <div class="doc-meta-grid">
+    <div><div class="doc-meta-label">Estado</div><strong>{{ mov.get_estado_display }}</strong></div>
+    <div><div class="doc-meta-label">Responsable</div><strong>{{ mov.usuario.get_full_name|default:mov.usuario.username }}</strong></div>
+    <div><div class="doc-meta-label">Sucursal Origen</div><strong>{{ mov.sucursal_origen.nombre|default:"—" }}</strong></div>
+    <div><div class="doc-meta-label">Sucursal Destino</div><strong>{{ mov.sucursal_destino.nombre|default:"—" }}</strong></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th><th>Valor Unitario</th><th>Subtotal</th></tr></thead>
+      <tbody>
+      {% for d in mov.detalles.all %}
+        <tr>
+          <td><strong>{{ d.producto.sku }}</strong></td>
+          <td>{{ d.producto.nombre }}</td>
+          <td class="num">{{ d.cantidad }}</td>
+          <td class="num">{{ d.costo_unitario|clp }}</td>
+          <td class="num"><strong>{{ d.subtotal|clp }}</strong></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="doc-total num">Total Referencial: {{ mov.total_movimiento|clp }}</div>
+  {% if mov.observacion %}<p class="text-muted">Observación: {{ mov.observacion }}</p>{% endif %}
+</article>
+{% endblock %}

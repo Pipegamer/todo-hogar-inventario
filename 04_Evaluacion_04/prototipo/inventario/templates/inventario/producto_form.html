@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ modo }} · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ modo }}</h1>
+    <p class="page-subtitle">Si dejas el SKU vacío, el sistema generará un código correlativo automático según la categoría.</p>
+  </div>
+  <a href="{% url 'catalogo_list' %}" class="btn btn-secondary btn-sm">Volver al Catálogo</a>
+</div>
+
+<div class="card form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.name == 'activo' or field.name == 'inicializar_en_sucursales' %}
+        <div class="form-group checkbox-group">
+          {{ field }}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field.errors }}
+        </div>
+      {% else %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn">Guardar Producto</button>
+  </form>
+</div>
+{% endblock %}

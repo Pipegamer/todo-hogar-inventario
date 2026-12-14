@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Traspasos entre Sucursales · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Traspasos entre Sucursales</h1>
+    <p class="page-subtitle">Control de envíos en tránsito con guía de despacho automática.</p>
+  </div>
+  {% if rol_usuario == 'ADMINISTRADOR' or rol_usuario == 'BODEGUERO' %}
+    <a href="{% url 'traspaso_create' %}" class="btn">+ Despachar Traspaso</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <select name="estado">
+      <option value="">Todos los estados</option>
+      <option value="EN_TRANSITO" {% if estado_sel == 'EN_TRANSITO' %}selected{% endif %}>Solo En Tránsito</option>
+      <option value="RECIBIDO" {% if estado_sel == 'RECIBIDO' %}selected{% endif %}>Solo Recibidos</option>
+    </select>
+    <button type="submit" class="btn btn-sm">Filtrar</button>
+    {% if estado_sel %}<a href="{% url 'traspasos_list' %}" class="btn btn-secondary btn-sm">Limpiar</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Guía</th><th>Origen</th><th>Destino</th><th>Producto(s)</th><th>Estado</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+      {% for t in traspasos %}
+        <tr>
+          <td class="num">{{ t.fecha|date:"d/m/Y H:i" }}</td>
+          <td><strong>{{ t.documento_referencia }}</strong></td>
+          <td>{{ t.sucursal_origen.nombre }}</td>
+          <td>{{ t.sucursal_destino.nombre }}</td>
+          <td>{% for d in t.detalles.all %}{{ d.producto.sku }} (x{{ d.cantidad }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td>
+            {% if t.estado == 'EN_TRANSITO' %}<span class="badge badge-warn">En Tránsito</span>
+            {% else %}<span class="badge badge-ok">Recibido</span>{% endif %}
+          </td>
+          <td>
+            <div class="actions-cell">
+              <a href="{% url 'comprobante_movimiento' t.pk %}" class="btn btn-secondary btn-sm">Guía</a>
+              {% if t.estado == 'EN_TRANSITO' and rol_usuario != 'GERENTE' %}
+                <form method="post" action="{% url 'traspaso_confirmar' t.pk %}" class="inline-form" data-confirm="¿Confirmar la recepción física de la guía {{ t.documento_referencia }}?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-success btn-sm">Confirmar Recepción</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">No hay traspasos registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

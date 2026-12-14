@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Página no encontrada · Todo Hogar{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <div class="error-code">404</div>
+  <span class="badge badge-warn">Recurso no disponible</span>
+  <h1>Página no encontrada</h1>
+  <p class="error-desc">La dirección que intentaste abrir no existe o fue movida.</p>
+  <a href="{% url 'dashboard' %}" class="btn">Volver al Resumen</a>
+</div>
+{% endblock %}

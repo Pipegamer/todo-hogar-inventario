@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Editar Usuario · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Editar Cuenta: {{ perfil_obj.user.username }}</h1>
+    <p class="page-subtitle">Actualiza rol RBAC, sucursal asignada o estado de la cuenta.</p>
+  </div>
+  <a href="{% url 'usuarios_list' %}" class="btn btn-secondary btn-sm">Volver a Usuarios</a>
+</div>
+
+<div class="card form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name == 'activo' %}
+        <div class="form-group checkbox-group">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}
+        <div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn">Guardar Cambios</button>
+  </form>
+</div>
+{% endblock %}

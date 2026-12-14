@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load formato_clp %}
+{% block title %}Registrar Venta · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Registrar Venta y Despacho</h1>
+    <p class="page-subtitle">Emite boletas automáticas (BOL) y gestiona el estado de las reservas web para retiro en tu sucursal.</p>
+  </div>
+  <a href="{% url 'stock_list' %}" class="btn btn-secondary btn-sm">Consultar Stock</a>
+</div>
+
+<div class="master-grid">
+  <div class="card">
+    <form method="post" novalidate data-live-stock-form data-sucursal-field="sucursal" data-producto-field="producto">
+      {% csrf_token %}
+      <div class="live-stock-pill is-neutral" data-live-stock-output>Selecciona sucursal y producto para consultar stock en vivo.</div>
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-success">Confirmar Venta y Emitir Boleta</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Ventas y Retiros Web Recientes</div>
+        <div class="card-subtitle">Despachos en sala y reservas de clientes para retiro</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Folio</th><th>Sucursal</th><th>Detalle</th><th>Estado / Acción</th></tr></thead>
+        <tbody>
+        {% for v in ventas_recientes %}
+          <tr>
+            <td>
+              <strong>{{ v.documento_referencia }}</strong>
+              <div class="text-muted"><a href="{% url 'comprobante_movimiento' v.pk %}" class="auth-link">Ver comprobante</a></div>
+            </td>
+            <td>{{ v.sucursal_origen.nombre|default:"—" }}</td>
+            <td>{% for d in v.detalles.all %}{{ d.producto.sku }} (x{{ d.cantidad }}){% endfor %}</td>
+            <td>
+              {% if v.reserva_retiro %}
+                <div class="actions-cell">
+                  {% if v.reserva_retiro.estado_retiro == 'CONFIRMADA' %}
+                    <span class="badge badge-warn">Confirmada</span>
+                    <form method="post" action="{% url 'reserva_avanzar_estado' v.reserva_retiro.pk %}" class="inline-form">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm">Marcar lista</button>
+                    </form>
+                  {% elif v.reserva_retiro.estado_retiro == 'LISTA_RETIRO' %}
+                    <span class="badge badge-info">Lista para retirar</span>
+                    <form method="post" action="{% url 'reserva_avanzar_estado' v.reserva_retiro.pk %}" class="inline-form" data-confirm="¿Confirmar que el cliente retiró el pedido {{ v.reserva_retiro.folio_corto }}?">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-success btn-sm">Confirmar retiro</button>
+                    </form>
+                  {% else %}
+                    <span class="badge badge-ok">Retirada</span>
+                  {% endif %}
+                </div>
+              {% else %}
+                <span class="badge badge-ok">Venta en sala</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty-state">Sin ventas registradas todavía.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

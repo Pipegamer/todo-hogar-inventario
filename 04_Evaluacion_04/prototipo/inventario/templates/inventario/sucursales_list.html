@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Sucursales · Todo Hogar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Maestros del Sistema</h1>
+    <p class="page-subtitle">Alta y mantención de tiendas físicas y bodegas sin modificar código.</p>
+  </div>
+</div>
+
+<nav class="tab-nav">
+  <a class="tab-link" href="{% url 'categorias_list' %}">Categorías</a>
+  <a class="tab-link" href="{% url 'proveedores_list' %}">Proveedores</a>
+  <a class="tab-link active" href="{% url 'sucursales_list' %}">Sucursales</a>
+</nav>
+
+<div class="master-grid">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Red de Sucursales</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nombre</th><th>Dirección</th><th>Tipo</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+        {% for s in sucursales %}
+          <tr>
+            <td><strong>{{ s.nombre }}</strong></td>
+            <td>{{ s.direccion }}</td>
+            <td>{% if s.es_bodega_central %}<span class="badge badge-info">Bodega Central</span>{% else %}<span class="badge badge-accent">Tienda</span>{% endif %}</td>
+            <td>{% if s.activa %}<span class="badge badge-ok">Activa</span>{% else %}<span class="badge badge-danger">Inactiva</span>{% endif %}</td>
+            <td><a href="{% url 'sucursal_edit' s.pk %}" class="btn btn-secondary btn-sm">Editar</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Nueva Sucursal</div></div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        {% if field.name == 'activa' or field.name == 'es_bodega_central' %}
+          <div class="form-group checkbox-group">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          <div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">Guardar Sucursal</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
